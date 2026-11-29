@@ -48,8 +48,14 @@ class FanDaemonTests(unittest.TestCase):
     def test_ata_active_idle_is_active(self):
         self.assertEqual(fan.drive_state("/dev/sda", lambda _: 0xFF), "active/idle")
 
-    def test_non_ff_ata_state_is_standby(self):
-        self.assertEqual(fan.drive_state("/dev/sda", lambda _: 0x00), "standby")
+    def test_standby_ata_states_are_standby(self):
+        for mode in (0x00, 0x01, 0x40):
+            self.assertEqual(fan.drive_state("/dev/sda", lambda _: mode), "standby")
+
+    def test_idle_and_epc_idle_states_are_spinning(self):
+        # A disk with EPC answers Idle_a/b/c a few seconds after I/O; it still spins and heats up
+        for mode in (0x80, 0x81, 0x82, 0x83, 0x41, 0xFF):
+            self.assertEqual(fan.drive_state("/dev/sda", lambda _: mode), "active/idle")
 
     def test_failed_ata_query_is_unknown(self):
         def fail(_device):

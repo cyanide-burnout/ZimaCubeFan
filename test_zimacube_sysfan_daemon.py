@@ -342,6 +342,20 @@ class DaemonTests(unittest.TestCase):
         self.assertEqual(daemon.update(), 70)
         self.assertEqual(fan.writes, [70])
 
+    def test_a_source_that_appears_later_joins_at_the_next_discovery(self):
+        fan = RecordingFan()
+        found = [[self.sensor(45)]]
+        daemon = sysfan.SystemFanDaemon(fan=fan, discover=lambda: list(found[0]), interval=10, min_pwm=40,
+                                        max_pwm=100, hysteresis=3, down_step=5)
+        clock = [1000.0]
+        with patch.object(sysfan.time, "monotonic", lambda: clock[0]):
+            self.assertEqual(daemon.update(), 50)
+            found[0] = [self.sensor(45), self.sensor(70)]
+            clock[0] += sysfan.REDISCOVER_SECONDS - 1
+            self.assertEqual(daemon.update(), 50)
+            clock[0] += 1
+            self.assertEqual(daemon.update(), 100)
+
     def test_one_dead_sensor_leaves_the_others_in_charge(self):
         fan = RecordingFan()
         daemon = self.daemon(fan, [self.sensor(None), self.sensor(55)])

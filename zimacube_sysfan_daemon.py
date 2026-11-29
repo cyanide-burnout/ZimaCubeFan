@@ -203,6 +203,12 @@ def describe_inputs(inputs: Sequence[str]) -> str:
 # ------------------------------------------------------------------------ sensors
 
 
+# A source whose driver binds after the start (the atlantic driver of the 10G NIC is loaded by
+# udev, nothing orders it before this unit) joins at the next discovery: it runs again this often
+# even while every known source reports.
+REDISCOVER_SECONDS = 60.0
+
+
 @dataclass(frozen=True)
 class TemperatureSensor:
     """One thermal input: a PCI device, its temperature files and its range."""
@@ -382,6 +388,7 @@ class SystemFanDaemon:
         self.down_step = down_step
         self.running = True
         self.sensors: list[TemperatureSensor] = []
+        self.discovered = 0.0
         self.current: int | None = None
         self.automatic = False
 
@@ -426,8 +433,10 @@ class SystemFanDaemon:
         self.automatic = True
 
     def measure(self) -> float | None:
-        if not self.sensors:
+        now = time.monotonic()
+        if not self.sensors or now - self.discovered >= REDISCOVER_SECONDS:
             self.sensors = self.discover()
+            self.discovered = now
 
         pressure: float | None = None
         failed = False

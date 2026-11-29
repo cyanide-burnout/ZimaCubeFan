@@ -24,6 +24,9 @@ HDIO_DRIVE_CMD = 0x031F
 ATA_CHECK_POWER_MODE = 0xE5
 ATA_CHECK_POWER_MODE_OLD = 0x98
 ATA_ACTIVE_OR_IDLE = 0xFF
+# CHECK POWER MODE values of a stopped spindle (ACS-3: Standby_z, Standby_y, and the obsolete
+# NV Cache spun down). Idle (0x80) and the EPC Idle_a/b/c (0x81-0x83) are a spinning disk.
+ATA_STANDBY_MODES = (0x00, 0x01, 0x40)
 
 BAY_HWMON_NAME = "zimacube_bay"
 LEGACY_BAY_HWMON_NAME = "zimacube_bay_fan"
@@ -234,7 +237,7 @@ def drive_state(
     except OSError as error:
         LOG.log(level, "cannot read power state of %s: %s", device, error)
         return "unknown"
-    return "active/idle" if power_mode == ATA_ACTIVE_OR_IDLE else "standby"
+    return "standby" if power_mode in ATA_STANDBY_MODES else "active/idle"
 
 
 # --------------------------------------------------------------- disk temperature
